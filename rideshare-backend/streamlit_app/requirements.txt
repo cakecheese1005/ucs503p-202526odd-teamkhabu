@@ -1,0 +1,6 @@
+# Streamlit-side dependencies only. Deliberately NOT the backend's
+# requirements.txt (that's Flask/psycopg2/gunicorn for algo_service.py --
+# unrelated to this frontend, which never talks to Postgres or the Python
+# service directly).
+streamlit>=1.32
+requests>=2.31

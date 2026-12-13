@@ -1,0 +1,26 @@
+# Phase 6 (Section M): this repo had NO .gitignore at all before this —
+# verified (ls -la on the repo root showed none). Node/Python
+# runtime/build artifacts and the .env file (which holds JWT_SECRET,
+# DATABASE_URL, and now INTERNAL_SERVICE_SECRET) were one `git add .` away
+# from being committed. This does not retroactively remove anything already
+# committed to a repo history this session doesn't have access to — if
+# .env or node_modules were ever committed previously, see the Phase 6
+# report, Section R, for what to do about it.
+
+# Node
+node_modules/
+npm-debug.log*
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Secrets / environment
+.env
+.env.*
+!.env.example
+
+# OS/editor noise
+.DS_Store

@@ -1,0 +1,17 @@
+# Phase 7.7 (Section 3A): pinned to the exact versions confirmed installed
+# and working in this environment (`pip show <pkg>` for each, cross-checked
+# against the Step 1 inspection — not invented, not upgraded past what was
+# already running).
+Flask==3.1.3
+flask-cors==6.0.5
+python-dotenv==1.2.2
+psycopg2-binary==2.9.13
+python-dateutil==2.9.0.post0
+gunicorn==26.2.0
+# Phase 6 (Section P): pandas, numpy and joblib were removed — verified
+# zero imports of any of the three anywhere in algo.py or algo_service.py
+# (`grep -rn "pandas\|numpy\|joblib" *.py` returned nothing). Dead weight:
+# larger install, larger attack surface, no functional use. gunicorn is
+# kept — it isn't imported by Python code either, but it's the production
+# WSGI entry point (`gunicorn algo_service:app`) rather than a library
+# dependency, so "unused" doesn't apply to it the same way.
