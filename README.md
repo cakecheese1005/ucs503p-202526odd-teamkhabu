@@ -1,102 +1,133 @@
-DEPLOYED LINK:https://ucs503p-202526odd-teamkhabu.vercel.app/
+# Campus RideShare
 
+Ride-sharing for Thapar University students. Post a trip, find people going the same way, and join a group, instead of coordinating cab shares in unmanaged WhatsApp groups.
 
-Youtube VIDEO:https://youtu.be/YH25fHVGqjI?si=1Jd4xIxkQYKInCy5
+> **Status:** the backend is complete and tested. A React + TypeScript frontend, Docker setup and AWS deployment are in progress. The current UI is a Streamlit prototype (`streamlit-ui/`).
 
-QR :
-<img width="400" height="500" alt="image" src="https://github.com/user-attachments/assets/bd2cb15e-5230-4919-85a8-38b2f75877aa" />
+## Features
 
+- **Trips:** create a ride (start → destination, optional stops, capacity, departure time) and search by route and time window
+- **Capacity-safe joining:** a ride can never be overbooked, even when many users join at once
+- **Connections:** connect with other riders; see mutual connections on each ride
+- **Female-only rides:** a ride can be restricted to female riders
+- **Recommendations:** rides ranked by route match, departure time, free seats and connection closeness
+- **Auth:** `@thapar.edu` emails only, JWT access tokens and rotating refresh tokens
 
-Overview
-🚗
-RideShare is a full-stack ride-sharing platform for Thapar University.
-A Smart Carpooling & Group Ride System that enables students and commuters to find, create, and join ride groups safely and efficiently.
+## Architecture
 
+```
+Client (Streamlit now, React next)
+        │  HTTP / JSON
+        ▼
+Node.js + Express API ──────────► Recommender (Python / Flask, internal only)
+        │                                 │
+        ▼                                 ▼
+               PostgreSQL (shared)
+```
 
-Features:
+The backend is layered: **routes → controllers → services → repositories**.
+- Controllers only translate HTTP.
+- Services hold business rules and transactions.
+- Repositories hold all SQL.
 
-• Create rides
+## Interesting bits
 
-• Join rides
+**Concurrency-safe joins.** Joining a ride runs in a transaction that locks the group row (`SELECT … FOR UPDATE`), checks capacity, then inserts. The test suite fires more simultaneous join requests than there are seats and asserts capacity is never exceeded.
 
-• Search rides with mutual connections
+**Refresh-token rotation.**
+- Every refresh issues a new token pair and deletes the old refresh token, so each token works only once.
+- Only a SHA-256 hash of each token is stored, so a DB leak doesn't expose usable tokens.
+- Tokens carry a `type` claim, so a refresh token can't be used as an access token.
+- Logout revokes all of the user's sessions.
 
-• Social connect system
+**Connection graph in SQL.** Connection degree between two users is a breadth-first search written as a recursive CTE (`user_connection_degree()` in `db/schema.sql`).
 
-• Profile + Ride history
+**Hybrid caching in the recommender.**
+- Users and connections change rarely, so they're cached.
+- Groups and members change on every join/leave, so they're always read fresh.
+- The API tells the recommender to reload its cache after a register or new connection.
 
-• Mobile + Web app
+**Hardening.**
+- Rate limits per user (falling back to per IP) for auth, write, read and recommendation routes.
+- `helmet` security headers.
+- Input bounds that match DB column widths.
+- A shared secret on internal service calls.
 
-• Node.js + PostgreSQL backend
+## Tech stack
 
-• Optional Python recommender service
+| Layer | Tech |
+|---|---|
+| API | Node.js, Express, node-postgres |
+| Auth | JWT, bcrypt |
+| Security | helmet, express-rate-limit, CORS allowlist |
+| Database | PostgreSQL |
+| Recommender | Python, Flask, psycopg2 |
+| Tests | Node's built-in `node:test` (integration tests over HTTP) |
 
+## Project structure
 
-Project Structure
+```
+backend/       Node + Express API (src/, db/schema.sql, data/cities.csv)
+recommender/   Python ride-scoring service
+streamlit-ui/  Prototype UI (to be replaced by React)
+scripts/       build_cities.py (regenerates data/cities.csv from GeoNames)
+docs/          Project report, need analysis, feasibility study, presentations
+```
 
-<img width="400" height="500" alt="image" src="https://github.com/user-attachments/assets/895f0ea4-d1b4-400c-ad1e-d94e5f6e55b4" />
+## Run locally
 
+**Prerequisites:** Node 18+, Python 3.11+, PostgreSQL.
 
+```bash
+# 1. Database
+createdb rideshare
+psql -d rideshare -f backend/db/schema.sql
 
-Tech Stack
+# 2. API (http://localhost:4000)
+cd backend
+cp .env.example .env      # set DATABASE_URL and JWT_SECRET
+npm install
+npm start
 
-Backend:
-Node.js, Express, PostgreSQL, JWT, Render
+# 3. Recommender (http://localhost:5000)
+cd recommender
+cp .env.example .env      # same DATABASE_URL
+pip install -r requirements.txt
+python algo_service.py
 
-Frontend:
-React Native (Expo), OSM Maps, Vercel
+# 4. UI
+cd streamlit-ui
+pip install -r requirements.txt
+NODE_API_BASE_URL=http://localhost:4000 streamlit run app.py
+```
 
-✨ Key Features
+**Tests:** with the API and recommender running, run `cd backend && npm test`.
 
-🧭 Ride Creation
+## API
 
-Start & destination city
+| Method | Path | Auth |
+|---|---|---|
+| POST | `/register`, `/login`, `/token/refresh` | — |
+| POST | `/logout` | required |
+| POST | `/create-trip`, `/join-group`, `/leave-group` | required |
+| POST | `/search-groups` | optional |
+| GET | `/my-rides`, `/groups/:gid` | required |
+| DELETE | `/groups/:gid` | required (creator) |
+| POST | `/connections` | required |
+| GET | `/connections/me`, `/connections/suggested` | required |
+| POST | `/recommendations` | required |
+| GET | `/cities`, `/cities/search?q=` | — |
 
-Intermediate stops
+## Roadmap
 
-Female-only groups
+- [ ] React + TypeScript frontend
+- [ ] Port the recommender into the Node API
+- [ ] Docker + docker-compose
+- [ ] GitHub Actions CI
+- [ ] AWS deployment (EC2, RDS, S3 + CloudFront)
 
-Capacity selection
+## Team
 
-Departure time picker
+Built by Team Khaabu for UCS503 Software Engineering, Thapar Institute of Engineering & Technology (2025).
 
-Important validation: One of start or dest must be Patiala
-
-🕵️ Ride Search
-
-Search by route
-
-Filter by preference (ALL / FEMALE_ONLY)
-
-Filter by mutual connections
-
-Time-window search
-
-Sorting based on:
-
-mutual connection strength
-seats available
-
-👥 Social Features
-
-Connect with other riders
-
-Auto-hide Connect button for existing connections
-
-Connections tab inside Profile screen
-
-
-🔐 Authentication
-
-Thapar email only → @thapar.edu
-
-JWT access + refresh token system
-
-Secure token storage using AsyncStorage
-
-
-🗺 Map Backdrop
-
-Mobile: React Native Maps (animated camera + blur layer)
-
-Web: OpenStreetMap embedded view
+**My contributions:** <!-- fill in: e.g. backend architecture and refactor, auth, concurrency-safe joins, tests -->

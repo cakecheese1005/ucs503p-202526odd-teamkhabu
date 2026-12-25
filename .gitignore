@@ -1,42 +1,30 @@
-# ===========================
-# Backend
-# ===========================
-backend/__pycache__/
-backend/node_modules/
+# Dependencies
+node_modules/
+venv/
+.venv/
 
-# Ignore heavy GeoNames data (generated/downloaded)
-backend/data/
-backend/cities/
-
-# Python bytecode
+# Python
+__pycache__/
 *.pyc
 
-# Backend environment files
-backend/.env
+# Secrets
 .env
+.env.*
+!.env.example
 
-# ===========================
-# Mobile App
-# ===========================
-mobile/.expo/
-mobile/.vscode/
-mobile/node_modules/
+# Build output
+dist/
+build/
 
-# Expo local settings
-.expo/
-.expo-shared/
+# Logs
+*.log
+npm-debug.log*
 
-# ===========================
-# OS / Editor junk
-# ===========================
+# GeoNames download used by scripts/build_cities.py
+scripts/data/
+
+# OS / editor
 .DS_Store
 Thumbs.db
 .vscode/
-
-# ===========================
-# Logs
-# ===========================
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+.idea/
